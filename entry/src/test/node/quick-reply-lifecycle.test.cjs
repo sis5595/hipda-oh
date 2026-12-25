@@ -25,7 +25,7 @@ const output = {};
 const modes = { Preflight: 'preflight', Submit: 'submit' };
 vm.runInNewContext(ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2020,
   module: ts.ModuleKind.CommonJS } }).outputText, { exports: output,
-  ForumComposerMode: { Reply: 1, Quote: 2 }, ReplyWebOperation: modes, QuickReplyMode: { Thread: 'thread', Quote: 'quote' },
+  ForumComposerMode: { Reply: 1, Quote: 2 }, ReplyWebOperation: modes, QuickReplyMode: { Thread: 'thread', Reply: 'reply', Quote: 'quote' },
   parseReplyPreflightPayload: value => value, isExpectedReplyPreflightPayload: () => true,
   FourD4yUserSettingsStore: { load: async () => ({ addPostTail: false }) },
   FourD4yPageAccessState: { LoginRequired: 'login' } });
@@ -106,11 +106,13 @@ function reader() {
   console.log('Quick reply cancellation and pending-submit lifecycle regression passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 
-for (const quote of [false, true]) {
+for (const mode of ['thread','reply','quote']) {
+  const quote = mode === 'quote';
+  const targeted = mode !== 'thread';
   const { instance, posts } = reader();
   const draft = '第一段\n\n' + 'abc😀'.repeat(4000) + '\n最后一段';
   const opened = [];
-  Object.assign(instance, { replyDraft: draft, quickReplyMode: quote ? 'quote' : 'thread',
+  Object.assign(instance, { replyDraft: draft, quickReplyMode: mode,
     quickReplyTargetPostId: '999', quickReplyTargetFloor: 97, quickReplyTargetAuthorName: 'example',
     pathStack: { pushPathByName: (name, params) => opened.push({ name, params }) } });
   instance.isReplySubmitting = true;
@@ -123,8 +125,15 @@ for (const quote of [false, true]) {
   assert.equal(opened[0].name, 'ForumComposer');
   const target = opened[0].params;
   assert.equal(target.initialDraft, draft);
+  assert.equal(target.mode, quote ? 2 : 1);
+  assert.equal(target.quotedAuthorName, targeted ? 'example' : '');
+  const canceled = reader().instance;
+  Object.assign(canceled, { quickReplyMode: mode, replyDraft: draft });
+  canceled.closeQuickReply(true);
+  canceled.openAdvancedReplyComposer();
+  assert.equal(canceled.replyDraft, '');
   assert.equal(target.threadId, '123');
-  assert.equal(target.postId, quote ? '999' : '');
-  assert.equal(target.quotedFloor, quote ? 97 : 0);
+  assert.equal(target.postId, targeted ? '999' : '');
+  assert.equal(target.quotedFloor, targeted ? 97 : 0);
   assert.equal(posts(), 0);
 }

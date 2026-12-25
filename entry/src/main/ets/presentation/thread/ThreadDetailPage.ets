@@ -2699,7 +2699,7 @@ export struct ThreadDetailPage {
     if (!this.isLoggedIn || !/^\d+$/.test(this.route.threadId)) {
       return;
     }
-    if (mode === QuickReplyMode.Quote && (post === undefined || !/^\d+$/.test(post.id))) {
+    if (mode !== QuickReplyMode.Thread && (post === undefined || !/^\d+$/.test(post.id))) {
       return;
     }
     this.quickReplyMode = mode;
@@ -2750,6 +2750,7 @@ export struct ThreadDetailPage {
     const postId: string = this.quickReplyTargetPostId;
     const floor: number = this.quickReplyTargetFloor;
     const authorName: string = this.quickReplyTargetAuthorName;
+    if (quickMode !== QuickReplyMode.Thread && !/^\d+$/.test(postId)) return;
     this.closeQuickReply(true);
     if (quickMode === QuickReplyMode.Quote && /^\d+$/.test(postId)) {
       this.pathStack.pushPathByName('ForumComposer', createQuoteComposerRouteParams(
@@ -2760,9 +2761,14 @@ export struct ThreadDetailPage {
       });
       return;
     }
-    this.pathStack.pushPathByName('ForumComposer',
-      createReplyComposerRouteParams(this.route.threadId, this.resolvedTitle || this.route.threadTitle,
-        this.route.forumId, initialDraft), (popInfo: PopInfo) => {
+    const reply = createReplyComposerRouteParams(this.route.threadId, this.resolvedTitle || this.route.threadTitle,
+      this.route.forumId, initialDraft);
+    if (quickMode === QuickReplyMode.Reply) {
+      reply.postId = postId;
+      reply.quotedFloor = floor;
+      reply.quotedAuthorName = authorName;
+    }
+    this.pathStack.pushPathByName('ForumComposer', reply, (popInfo: PopInfo) => {
           this.refreshAfterComposerReply(popInfo);
         });
   }
@@ -3272,10 +3278,12 @@ export struct ThreadDetailPage {
     this.isReplyFormReady = false;
     this.replyPreflightMessage = '';
     this.replyFormUrl = 'https://www.4d4y.com/forum/post.php?action=reply&tid=' + this.route.threadId;
-    // Only a quote asks the live server form to generate a quote prefix. The
+    // Discuz generates distinct prefixes for a floor reply and a quotation. The
     // prefix remains in the ArkWeb DOM and is joined there at submission time.
     if (this.quickReplyMode === QuickReplyMode.Quote && /^\d+$/.test(this.quickReplyTargetPostId)) {
       this.replyFormUrl += '&repquote=' + this.quickReplyTargetPostId;
+    } else if (this.quickReplyMode === QuickReplyMode.Reply) {
+      this.replyFormUrl += '&reppost=' + this.quickReplyTargetPostId;
     }
     this.replyFormUrl += '&oh_reply_prepare=' + sequence;
     this.startReplyPreflightWatchdog(sequence);
@@ -3401,7 +3409,7 @@ export struct ThreadDetailPage {
     try {
       await this.replyWebController.runJavaScript(
         this.getReplySubmissionScript(this.pendingReplyDraft,
-          this.quickReplyMode === QuickReplyMode.Quote && /^\d+$/.test(this.quickReplyTargetPostId))
+          this.quickReplyMode !== QuickReplyMode.Thread && /^\d+$/.test(this.quickReplyTargetPostId))
       );
     } catch (_error) {
       // Navigation can interrupt runJavaScript after the browser has accepted
@@ -3497,12 +3505,14 @@ export struct ThreadDetailPage {
     const safePreserveQuoteTemplate: string = JSON.stringify(preserveQuoteTemplate);
     return [
       '(() => {',
-      buildFourD4yPostFormBoundaryScript('reply', this.route.threadId, '', 'oh_reply_prepare', this.replyPreflightSequence),
+      buildFourD4yPostFormBoundaryScript('reply', this.route.threadId, this.quickReplyTargetPostId || '', 'oh_reply_prepare', this.replyPreflightSequence,
+        this.quickReplyMode === 'reply' ? 'reppost' : (this.quickReplyMode === 'quote' ? 'repquote' : '')),
       // NG and the live Discuz form both use the URL-level signal. A body-only
       // submit button value is not sufficient on every 4D4Y reply template.
       '  actionUrl.searchParams.set("replysubmit", "yes");',
       '  const keepQuote = ' + safePreserveQuoteTemplate + ';',
       '  const quotePrefix = keepQuote && typeof message.value === "string" ? message.value.trim() : "";',
+      '  if (keepQuote && !quotePrefix) throw new Error("missing-reply-template");',
       '  message.value = quotePrefix.length > 0 ? quotePrefix + "\\n\\n" + ' + safeDraft + ' : ' + safeDraft + ';',
       // Submit a clean native form so the legacy WYSIWYG/onclick handler cannot
       // replace the native draft or swallow navigation. Fresh security fields
