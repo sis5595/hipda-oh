@@ -185,6 +185,8 @@ export struct HomePage {
     Stack({ alignContent: Alignment.TopStart }) {
       Web({ src: '', controller: this.forumWebController })
         .javaScriptAccess(true)
+        // ArkUI renders the extracted URLs. Only the interactive verification page needs Web images.
+        .onlineImageAccess(this.needsWebVerification)
         .domStorageAccess(true)
         // A new HomePage restarts oh_load at 1, so old board URLs can recur.
         // The thread list must be read from the current forum response.

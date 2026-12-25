@@ -413,6 +413,8 @@ export struct ThreadDetailPage {
       Stack({ alignContent: Alignment.TopStart }) {
         Web({ src: '', controller: this.threadWebController })
           .javaScriptAccess(true)
+          // ArkUI renders the extracted URLs. Only the interactive verification page needs Web images.
+          .onlineImageAccess(this.needsWebVerification)
           .domStorageAccess(true)
           .onControllerAttached(() => {
             this.onThreadControllerAttached();
