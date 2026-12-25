@@ -2002,8 +2002,8 @@ export struct ThreadDetailPage {
             .id(this.quickReplyInputId)
             .defaultFocus(!this.isPostContextMenuVisible)
             .layoutWeight(1)
-            // Keep the compact viewport while allowing the caret to follow the full draft.
-            .maxLines(6, { overflowMode: MaxLinesMode.SCROLL })
+            // Bound the editor viewport, leaving the paragraph and caret free to scroll.
+            .constraintSize({ maxHeight: Math.max(48, Math.min(134, this.viewportHeight * 0.4)) })
             .barState(BarState.Auto)
             .fontSize(17)
             .fontColor($r('app.color.text_primary'))
