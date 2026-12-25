@@ -11,9 +11,12 @@ function extract(start, end) {
   return source.slice(from, to);
 }
 const lifecycle = extract('  aboutToDisappear()', '  private initializeRoute(');
-const code = 'class Reader {' + lifecycle +
+const routes = fs.readFileSync(path.resolve(__dirname,
+  '../../main/ets/presentation/composer/ForumComposerRouteState.ets'), 'utf8');
+const code = routes.slice(routes.indexOf('export function createReplyComposerRouteParams'),
+  routes.indexOf('export function createNewThreadComposerRouteParams')) + 'class Reader {' + lifecycle +
   extract('  private cancelPostLayoutAnchor()', '  private armPostLayoutAnchor(') +
-  extract('  private closeQuickReply(', '  private openAdvancedReplyComposer(') +
+  extract('  private closeQuickReply(', '  private shouldShowQuickReplyFab(') +
   extract('  private async readReplyPreflightFromWeb()', '  /**\n   * The write path') +
   extract('  private async beginReplySubmission(', '  private startReplySubmissionWatchdog(') +
   extract('  private recoverRejectedReply(', '  private getReplySubmissionScript(') +
@@ -22,7 +25,7 @@ const output = {};
 const modes = { Preflight: 'preflight', Submit: 'submit' };
 vm.runInNewContext(ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2020,
   module: ts.ModuleKind.CommonJS } }).outputText, { exports: output,
-  ReplyWebOperation: modes, QuickReplyMode: { Thread: 'thread', Quote: 'quote' },
+  ForumComposerMode: { Reply: 1, Quote: 2 }, ReplyWebOperation: modes, QuickReplyMode: { Thread: 'thread', Quote: 'quote' },
   parseReplyPreflightPayload: value => value, isExpectedReplyPreflightPayload: () => true,
   FourD4yUserSettingsStore: { load: async () => ({ addPostTail: false }) },
   FourD4yPageAccessState: { LoginRequired: 'login' } });
@@ -102,3 +105,26 @@ function reader() {
   assert.equal(resized, 1, 'a destroyed reader must not change keyboard avoidance');
   console.log('Quick reply cancellation and pending-submit lifecycle regression passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+for (const quote of [false, true]) {
+  const { instance, posts } = reader();
+  const draft = '第一段\n\n' + 'abc😀'.repeat(4000) + '\n最后一段';
+  const opened = [];
+  Object.assign(instance, { replyDraft: draft, quickReplyMode: quote ? 'quote' : 'thread',
+    quickReplyTargetPostId: '999', quickReplyTargetFloor: 97, quickReplyTargetAuthorName: 'example',
+    pathStack: { pushPathByName: (name, params) => opened.push({ name, params }) } });
+  instance.isReplySubmitting = true;
+  instance.openAdvancedReplyComposer();
+  assert.equal(opened.length, 0);
+  instance.isReplySubmitting = false;
+  instance.openAdvancedReplyComposer();
+  instance.openAdvancedReplyComposer();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].name, 'ForumComposer');
+  const target = opened[0].params;
+  assert.equal(target.initialDraft, draft);
+  assert.equal(target.threadId, '123');
+  assert.equal(target.postId, quote ? '999' : '');
+  assert.equal(target.quotedFloor, quote ? 97 : 0);
+  assert.equal(posts(), 0);
+}

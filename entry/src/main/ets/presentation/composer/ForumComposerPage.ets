@@ -638,7 +638,7 @@ export struct ForumComposerPage {
             this.buildQuotePreview();
           }
           if (this.supportsImageUpload() && this.isImageUploadAvailable) {
-            this.buildImageUploadControls();
+            this.buildImageUploadControls(false);
           }
         }
         .alignItems(HorizontalAlign.Start)
@@ -679,6 +679,19 @@ export struct ForumComposerPage {
           selectionEnd: $smileySelectionEnd, controller: this.smileyTextController })
           .enabled(!this.isSubmitting)
 
+        if (this.supportsImageUpload()) {
+          Button(this.isImageUploading ? '正在上传…' : '添加图片' +
+            (this.uploadedImageDrafts.length > 0 ? ' (' + this.uploadedImageDrafts.length + ')' : ''))
+            .type(ButtonType.Normal)
+            .fontSize(14)
+            .fontColor($r('app.color.brand'))
+            .backgroundColor($r('app.color.fill_selected'))
+            .height(36)
+            .enabled(this.canSelectImageForUpload())
+            .onClick(() => {
+              this.startNativeImageUpload();
+            })
+        }
         Blank().layoutWeight(1)
 
         if (this.isSubmitting) {

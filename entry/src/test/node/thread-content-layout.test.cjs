@@ -204,9 +204,9 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.resolve(__dirname,
   '../../main/ets/domain/reader/FourD4yReaderContracts.ets'), 'utf8'), { compilerOptions: {
   target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS
 } }).outputText, { exports: contracts });
-function extractPage(authorHref, forumLinks = []) {
+function extractPage(authorHref, forumLinks = [], children = [text('sample body')]) {
   const author = authorHref === undefined ? null : new Element('a', [text('sample')], { href: authorHref });
-  const body = new Element('div', [text('sample body')], { id: 'postmessage_1' });
+  const body = new Element('div', children, { id: 'postmessage_1' });
   const post = new Element('div', [body], { id: 'post_1' });
   post.querySelector = selector => {
     if (selector.startsWith('.sub a[')) return author;
@@ -267,3 +267,17 @@ const oldPayload = JSON.parse(extractPage('space.php?uid=123'));
 delete oldPayload.forumId;
 assert.ok(contracts.parseThreadWebPayload(JSON.stringify(oldPayload)));
 console.log('PASS: breadcrumb-only board identity; no post/quote links, foreign origins or ambiguous fid.');
+
+const continuous = 'Z'.repeat(16000) + '最后一字';
+const paragraphs = Array.from({ length: 80 }, (_, i) => '第' + i + '段' + '正文'.repeat(24));
+const longRaw = extractPage(undefined, [], [
+  ...paragraphs.map(p => element('p', text(p))),
+  quote(element('blockquote', text(continuous))),
+  image, text(continuous)
+]);
+const blocks = contracts.parseThreadWebPayload(JSON.stringify(longRaw)).posts[0].content;
+assert.deepEqual(Array.from(blocks, b => b.kind), ['text', 'quote', 'image', 'text']);
+assert.equal(blocks[0].value, paragraphs.join('\n'));
+assert.equal(blocks[1].value, continuous);
+assert.equal(blocks[2].url, image.getAttribute('src'));
+assert.equal(blocks[3].value, continuous);

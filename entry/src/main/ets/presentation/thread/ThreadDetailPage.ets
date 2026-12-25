@@ -1965,6 +1965,20 @@ export struct ThreadDetailPage {
               }
             })
         }
+        Row() {
+          Blank().layoutWeight(1)
+          Button('高级回复 · 添加图片')
+            .type(ButtonType.Normal)
+            .height(36)
+            .fontSize(14)
+            .fontColor($r('app.color.brand'))
+            .backgroundColor(Color.Transparent)
+            .enabled(!this.isReplySubmitting)
+            .onClick(() => {
+              this.openAdvancedReplyComposer();
+            })
+        }
+        .width('100%')
         Row({ space: 8 }) {
           Text('×')
             .fontSize(26)
@@ -1988,7 +2002,9 @@ export struct ThreadDetailPage {
             .id(this.quickReplyInputId)
             .defaultFocus(!this.isPostContextMenuVisible)
             .layoutWeight(1)
-            .maxLines(6)
+            // Keep the compact viewport while allowing the caret to follow the full draft.
+            .maxLines(6, { overflowMode: MaxLinesMode.SCROLL })
+            .barState(BarState.Auto)
             .fontSize(17)
             .fontColor($r('app.color.text_primary'))
             .placeholderColor($r('app.color.text_muted'))
