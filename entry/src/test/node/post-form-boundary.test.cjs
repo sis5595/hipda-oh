@@ -116,3 +116,28 @@ for (const key of ['reppost','repquote']) {
     }
   }
 }
+const composer = 'presentation/composer/ForumComposerPage.ets';
+const helpers = {};
+vm.runInNewContext(compile('class Forms {' +
+  method('presentation/thread/ThreadDetailPage.ets','  private prepareReplyForm(', '  private isCurrentReplyPreflightRequest(') +
+  method(composer,'  private getPreflightUrl(', '  private isCurrentPreflightRequest(') +
+  method(composer,'  private getOutgoingMessage(', '  private submit():') +
+  '} exports.Forms = Forms;'), { exports: helpers, QuickReplyMode: { Thread:'thread', Reply:'reply', Quote:'quote' },
+  ForumComposerMode:{ Reply:'reply', Quote:'quote', Edit:'edit', NewThread:'newthread' } });
+for (const [mode,key] of [['thread',''],['reply','reppost'],['quote','repquote']]) {
+  const draft = 'start\n\n' + '长文😀'.repeat(3000) + 'end';
+  const prefix = key === 'reppost' ? '回复 97# example' : '[quote]example[/quote]';
+  const page = Object.assign(new helpers.Forms(), {
+    isThreadPageAlive:true, isReplyComposerVisible:true, quickReplyMode:mode, quickReplyTargetPostId:key?'456':'',
+    replyPreflightSequence:0, clearReplyPreflightWatchdog(){}, startReplyPreflightWatchdog(){},
+    route:{ mode:mode==='quote'?'quote':'reply', threadId:'123', postId:key?'456':'', forumId:'2' },
+    messageDraft:draft, quoteMessagePrefix:prefix
+  });
+  page.prepareReplyForm('preflight');
+  for (const url of [page.replyFormUrl,page.getPreflightUrl(1)]) {
+    for (const name of ['repquote','reppost']) {
+      assert.deepEqual(new URL(url).searchParams.getAll(name), key===name?['456']:[]);
+    }
+  }
+  assert.equal(page.getOutgoingMessage(),(key?prefix+'\n\n':'')+draft);
+}
