@@ -21,16 +21,13 @@ No equivalent restriction is requested for other AI providers or independent AI 
 
 ## 下载
 
-当前版本：**1.0.0-beta.6.1**。
+当前社区版为 **1.0.0-beta.7**。
 
-本次更新：
+- 减少读取列表和帖子时的后台图片加载。
+- 修复长草稿滚动，新增可见的高级回复和图片入口，保留回复对象和草稿。
+- 新增独立正文排版设置，统一方形头像，改善系统表情和 Dis iOS 小尾巴。
 
-- 平板和折叠屏内屏增加左侧列表、右侧正文的双栏布局。
-- 拖动分隔线可调整左右栏宽，并记住比例。
-- 窄窗口自动使用单栏；回复、编辑和查看大图时使用全宽。
-- 调整双栏下的返回、抽屉关闭和页码弹窗。
-
-从 [GitHub Releases](https://github.com/sis5595/hipda-oh/releases/tag/v1.0.0-beta.6.1) 下载未签名 HAP 安装包 `hipda-oh-1.0.0-beta.6.1-unsigned.hap`；源码 ZIP 不是安装包。历次更新见[更新记录](CHANGELOG.md)。
+在 [GitHub Releases](https://github.com/sis5595/hipda-oh/releases/tag/v1.0.0-beta.7) 下载未签名 HAP 和 `SHA256SUMS.txt`。安装、覆盖升级和本地数据注意事项见[首次安装](docs/INSTALL.md)和[日常升级](docs/UPDATE.md)。历次更新见[更新记录](CHANGELOG.md)。
 
 当前构建面向 HarmonyOS 6.1.1 及以上的原生鸿蒙设备，不适用于 Android。
 

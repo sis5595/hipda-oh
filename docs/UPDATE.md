@@ -10,7 +10,7 @@
 
 打开左上角抽屉，进入 **设置 → 关于 HiPDA·OH**，查看版本和内部版本号。已发布 beta.5 没有应用内更新入口，需先从[官方下载页面](https://github.com/sis5595/hipda-oh/releases)取得后续正式公布的 HAP。
 
-beta.6 当前仍为未发布候选；以下是新界面提供的流程，不表示已能从 Releases 下载 beta.6。
+当前 GitHub 社区版为 [`1.0.0-beta.7`](https://github.com/sis5595/hipda-oh/releases/tag/v1.0.0-beta.7)（内部版本号 `1000010`）。以下应用内流程从 beta.6 起提供。AppTest 邀测版请通过华为渠道更新。
 
 ## 在客户端检查和下载
 

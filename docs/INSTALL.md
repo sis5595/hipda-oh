@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [日常升级](UPDATE.md) · [续期与迁移](RENEWAL.md)
 
-HiPDA·OH 目前未上架应用商店，通过 [GitHub Releases](https://github.com/sis5595/hipda-oh/releases) 提供未签名 HAP。面向原生 HarmonyOS 6.1.1 及以上设备，不适用于 Android。
+HiPDA·OH 目前未上架应用商店，通过 [GitHub Releases](https://github.com/sis5595/hipda-oh/releases/tag/v1.0.0-beta.7) 提供未签名 HAP，当前社区版为 `1.0.0-beta.7`（`1000010`）。面向原生 HarmonyOS 6.1.1 及以上设备，不适用于 Android。
 
 **安装工具正在重新验证，目前没有默认推荐工具。项目已停止推荐小白调试助手，也尚未验收 HoKit、QSStore 等替代方案。** 本页先说明已确定的下载方式；新工具的完整安装步骤会在实测后补充。
 
@@ -10,7 +10,7 @@ HiPDA·OH 目前未上架应用商店，通过 [GitHub Releases](https://github.
 
 1. 在电脑或手机浏览器打开[官方下载页面](https://github.com/sis5595/hipda-oh/releases)。
 2. 选择需要的版本，展开 **Assets**。
-3. 点击 `hipda-oh-版本号-unsigned.hap`，不要选 `Source code` 源码压缩包。
+3. 选择 `hipda-oh-1.0.0-beta.7-unsigned.hap`。
 4. 同时下载 `SHA256SUMS.txt`，保留官方公布的文件校验信息。
 
 成功标志：下载目录中有完整的 `.hap` 文件。**浏览器下载完成不等于已经安装，也不等于已完成 SHA-256 校验。** 不使用来源不明的镜像或他人提供的通用签名包。
