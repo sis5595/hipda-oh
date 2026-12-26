@@ -22,7 +22,7 @@ vm.runInNewContext(compile('class Writer {' +
     '  private getReplySubmissionResultScript(') +
   method('presentation/composer/ForumComposerPage.ets', '  private getSubmissionScript(',
     '  private getSubmissionResultScript(') + '} exports.Writer = Writer;'),
-  { exports: output, ...boundary, ForumComposerMode: { NewThread:'newThread', Edit:'edit', Quote:'quote' } });
+  { exports: output, ...boundary, QuickReplyMode:{ Reply:"reply", Quote:"quote" }, ForumComposerMode: { Reply:'reply', NewThread:'newThread', Edit:'edit', Quote:'quote' } });
 function environment(mode = 'reply', changes = {}) {
   const action = mode === 'edit' ? 'edit' : 'reply';
   const suffix = mode === 'edit' ? '&pid=456' : '';
@@ -56,7 +56,7 @@ function environment(mode = 'reply', changes = {}) {
     } },
     HTMLFormElement:{prototype:{submit: function() { submissions.push(this); }}}
   };
-  const writer = Object.assign(new output.Writer(), { route:{ mode, threadId:'123', postId:'456' },
+  const writer = Object.assign(new output.Writer(), { route:{ mode, threadId:'123', postId:mode === 'edit' || changes.key ? '456' : '' }, quickReplyMode:changes.key === 'reppost' ? 'reply' : changes.key ? 'quote' : 'thread', quickReplyTargetPostId:changes.key ? '456' : '',
     replyPreflightSequence:12, formSequence:12, categoryFieldName:'', tagsFieldName:'' });
   const script = mode === 'quick' ? writer.getReplySubmissionScript('synthetic draft', true) :
     writer.getSubmissionScript('', 'synthetic edited draft', '', '', ['10'], [], ['20'], []);
@@ -99,4 +99,67 @@ for (const action of ['reply','edit','newthread']) {
     current.replace('www.4d4y.com','evil.test'), current + '#fake', current.replace('post.php','post.php/extra'),
     current.replace(action, 'wrong'), action === 'newthread' ? current.replace('fid=51','fid=52') :
       current.replace('tid=123','tid=124')]) assert.equal(check(value), false);
+}
+
+for (const key of ['reppost','repquote']) {
+  for (const mode of ['quick', key === 'reppost' ? 'reply' : 'quote']) {
+    for (const query of ['', '&'+key+'=457', '&repquote=456&reppost=456', '&'+key+'=456']) {
+      const e = environment(mode, {key});
+      e.globals.location.href += query;
+      if (query === '&'+key+'=456') {
+        vm.runInNewContext(e.script,e.globals);
+        assert.equal(e.submissions.length,1);
+      } else {
+        assert.throws(() => vm.runInNewContext(e.script,e.globals), /post-document-not-current/);
+        assert.equal(e.submissions.length,0);
+      }
+    }
+  }
+}
+const composer = 'presentation/composer/ForumComposerPage.ets';
+const helpers = {};
+vm.runInNewContext(compile('class Forms {' +
+  method('presentation/thread/ThreadDetailPage.ets','  private prepareReplyForm(', '  private isCurrentReplyPreflightRequest(') +
+  method(composer,'  private getPreflightUrl(', '  private isCurrentPreflightRequest(') +
+  method(composer,'  private getOutgoingMessage(', '  private submit():') +
+  '} exports.Forms = Forms;'), { exports: helpers, QuickReplyMode: { Thread:'thread', Reply:'reply', Quote:'quote' },
+  ForumComposerMode:{ Reply:'reply', Quote:'quote', Edit:'edit', NewThread:'newthread' } });
+for (const [mode,key] of [['thread',''],['reply','reppost'],['quote','repquote']]) {
+  const draft = 'start\n\n' + '长文😀'.repeat(3000) + 'end';
+  const prefix = key === 'reppost' ? '回复 97# example' : '[quote]example[/quote]';
+  const page = Object.assign(new helpers.Forms(), {
+    isThreadPageAlive:true, isReplyComposerVisible:true, quickReplyMode:mode, quickReplyTargetPostId:key?'456':'',
+    replyPreflightSequence:0, clearReplyPreflightWatchdog(){}, startReplyPreflightWatchdog(){},
+    route:{ mode:mode==='quote'?'quote':'reply', threadId:'123', postId:key?'456':'', forumId:'2' },
+    messageDraft:draft, quoteMessagePrefix:prefix
+  });
+  page.prepareReplyForm('preflight');
+  for (const url of [page.replyFormUrl,page.getPreflightUrl(1)]) {
+    for (const name of ['repquote','reppost']) {
+      assert.deepEqual(new URL(url).searchParams.getAll(name), key===name?['456']:[]);
+    }
+  }
+  assert.equal(page.getOutgoingMessage(draft),(key?prefix+'\n\n':'')+draft);
+}
+
+for (const quick of [false,true]) {
+  for (const key of ['', 'reppost', 'repquote']) {
+    const other = key === 'reppost' ? 'repquote' : 'reppost';
+    const same = key || 'reppost';
+    for (const [query,fields,ok] of [
+      ['',[],true], [same+'=456',[],!!key], ['',[[same,'456']],!!key],
+      [same+'=457',[],false], ['',[[same,'457']],false], [other+'=456',[],false],
+      ['',[[other,'456']],false], [same+'=456&'+same+'=456',[],false],
+      ['',[[same,'456'],[same,'456']],false], [same+'=456',[[same,'456']],false],
+      [same+'=456',[[other,'456']],false], [same+'=456',[[same,'457']],false]
+    ]) {
+      const target = 'https://www.4d4y.com/forum/post.php?action=reply&tid=123&'+query;
+      const e = environment(quick?'quick':key==='repquote'?'quote':'reply',{key,target});
+      if (key) e.globals.location.href += '&'+key+'=456';
+      for (const [name,value] of fields) e.form.fields.push({name,value,getAttribute:k=>k==='name'?name:''});
+      if (ok) vm.runInNewContext(e.script,e.globals);
+      else assert.throws(()=>vm.runInNewContext(e.script,e.globals),/post-form-not-ready/);
+      assert.equal(e.submissions.length,Number(ok));
+    }
+  }
 }

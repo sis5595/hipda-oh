@@ -95,6 +95,17 @@ const store = load('data/local/FourD4yUserSettingsStore', {
   await store.save({}, { ...beforeDrags, imageLoadPolicy: 'tap' }, beforeDrags);
   assert.equal(JSON.parse(disk).splitPaneRatio, 0.6, 'an old settings page must not reset the ratio');
   assert.equal(JSON.parse(disk).imageLoadPolicy, 'tap');
+  const original = await store.load({});
+  assert.equal(original.postSize, 16);
+  assert.equal(original.postWeight, 400);
+  await store.save({}, {...original,postSize:20}, original);
+  await store.save({}, {...original,postWeight:700}, original);
+  const updated = await store.load({});
+  assert.equal(updated.postSize,20);
+  assert.equal(updated.postWeight,700);
+  await store.save({}, {...updated,postSize:99,postWeight:42},updated);
+  assert.equal(JSON.parse(disk).postSize,16);
+  assert.equal(JSON.parse(disk).postWeight,400);
   const confirmedSplit = disk;
   failFlush = true;
   assert.equal(await store.saveSplitPaneRatio({}, 0.5), undefined);

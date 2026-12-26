@@ -120,6 +120,33 @@ export struct SettingsPage {
       }
       .width('100%');
 
+      Row() {
+        Text('帖子正文').fontSize(16).fontColor($r('app.color.text_primary'))
+        Blank()
+        Button('恢复正文默认').fontSize(13).backgroundColor(Color.Transparent)
+          .fontColor($r('app.color.brand')).onClick(() => { this.setPostStyle(16, 400); })
+      }.width('100%')
+      Row({ space: 6 }) {
+        ForEach([14, 16, 18, 20], (size: number) => {
+          Button(String(size)).layoutWeight(1).fontSize(14)
+            .backgroundColor(this.settings.postSize === size ? $r('app.color.brand') : $r('app.color.fill_subtle'))
+            .fontColor(this.settings.postSize === size ? $r('app.color.on_brand') : $r('app.color.text_body'))
+            .onClick(() => { this.setPostStyle(size, this.settings.postWeight); })
+        })
+      }.width('100%')
+      Row({ space: 6 }) {
+        ForEach([400, 500, 700], (weight: number) => {
+          Button(weight === 400 ? '常规' : (weight === 500 ? '适中' : '粗体')).layoutWeight(1)
+            .fontSize(14).fontWeight(weight)
+            .backgroundColor(this.settings.postWeight === weight ? $r('app.color.brand') : $r('app.color.fill_subtle'))
+            .fontColor(this.settings.postWeight === weight ? $r('app.color.on_brand') : $r('app.color.text_body'))
+            .onClick(() => { this.setPostStyle(this.settings.postSize, weight); })
+        })
+      }.width('100%')
+      Text('正文预览 · 今天读到一篇有趣的帖子，分享给大家。')
+        .fontSize(this.settings.postSize).fontWeight(this.settings.postWeight)
+        .lineHeight(Math.round(25 * this.settings.postSize / 16 * this.settings.postLineSpacing))
+        .fontColor($r('app.color.text_body')).width('100%')
       Text('帖子行距')
         .fontSize(16)
         .fontColor($r('app.color.text_primary'))
@@ -504,6 +531,8 @@ export struct SettingsPage {
     return {
       themeMode: themeMode,
       fontScale: this.settings.fontScale,
+      postSize: this.settings.postSize,
+      postWeight: this.settings.postWeight,
       postLineSpacing: this.settings.postLineSpacing,
       imageLoadPolicy: this.settings.imageLoadPolicy,
       quickForumIds: [...this.settings.quickForumIds],
@@ -516,11 +545,21 @@ export struct SettingsPage {
     };
   }
 
+  private setPostStyle(size: number, weight: number): void {
+    if (!this.hasLoadedSettings || this.isLoading || this.isSaving) return;
+    const next = this.withFontScale(this.settings.fontScale);
+    next.postSize = size;
+    next.postWeight = weight;
+    void this.updateSettings(next);
+  }
+
   private withFontScale(fontScale: number): FourD4yUserSettings {
     return {
       splitPaneRatio: this.settings.splitPaneRatio,
       themeMode: this.settings.themeMode,
       fontScale: fontScale,
+      postSize: this.settings.postSize,
+      postWeight: this.settings.postWeight,
       postLineSpacing: this.settings.postLineSpacing,
       imageLoadPolicy: this.settings.imageLoadPolicy,
       quickForumIds: [...this.settings.quickForumIds],
@@ -537,6 +576,8 @@ export struct SettingsPage {
       splitPaneRatio: this.settings.splitPaneRatio,
       themeMode: this.settings.themeMode,
       fontScale: this.settings.fontScale,
+      postSize: this.settings.postSize,
+      postWeight: this.settings.postWeight,
       postLineSpacing: this.settings.postLineSpacing,
       imageLoadPolicy: imageLoadPolicy,
       quickForumIds: [...this.settings.quickForumIds],
@@ -553,6 +594,8 @@ export struct SettingsPage {
       splitPaneRatio: this.settings.splitPaneRatio,
       themeMode: this.settings.themeMode,
       fontScale: this.settings.fontScale,
+      postSize: this.settings.postSize,
+      postWeight: this.settings.postWeight,
       postLineSpacing: this.settings.postLineSpacing,
       imageLoadPolicy: this.settings.imageLoadPolicy,
       quickForumIds: [...quickForumIds],
@@ -582,6 +625,8 @@ export struct SettingsPage {
       splitPaneRatio: this.settings.splitPaneRatio,
       themeMode: this.settings.themeMode,
       fontScale: this.settings.fontScale,
+      postSize: this.settings.postSize,
+      postWeight: this.settings.postWeight,
       postLineSpacing: postLineSpacing,
       imageLoadPolicy: this.settings.imageLoadPolicy,
       quickForumIds: [...this.settings.quickForumIds],

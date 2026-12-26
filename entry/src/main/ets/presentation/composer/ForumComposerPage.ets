@@ -464,7 +464,8 @@ export struct ForumComposerPage {
         (' · ' + this.route.quotedAuthorName) : '');
     }
     if (this.route.mode === ForumComposerMode.Reply) {
-      return '高级回复';
+      return this.route.postId.length > 0 ? '回复 #' + this.route.quotedFloor +
+        (this.route.quotedAuthorName.length > 0 ? ' · ' + this.route.quotedAuthorName : '') : '高级回复';
     }
     return getFourD4yComposerTitle(this.route);
   }
@@ -638,7 +639,7 @@ export struct ForumComposerPage {
             this.buildQuotePreview();
           }
           if (this.supportsImageUpload() && this.isImageUploadAvailable) {
-            this.buildImageUploadControls();
+            this.buildImageUploadControls(false);
           }
         }
         .alignItems(HorizontalAlign.Start)
@@ -679,6 +680,19 @@ export struct ForumComposerPage {
           selectionEnd: $smileySelectionEnd, controller: this.smileyTextController })
           .enabled(!this.isSubmitting)
 
+        if (this.supportsImageUpload()) {
+          Button(this.isImageUploading ? '正在上传…' : '添加图片' +
+            (this.uploadedImageDrafts.length > 0 ? ' (' + this.uploadedImageDrafts.length + ')' : ''))
+            .type(ButtonType.Normal)
+            .fontSize(14)
+            .fontColor($r('app.color.brand'))
+            .backgroundColor($r('app.color.fill_selected'))
+            .height(36)
+            .enabled(this.canSelectImageForUpload())
+            .onClick(() => {
+              this.startNativeImageUpload();
+            })
+        }
         Blank().layoutWeight(1)
 
         if (this.isSubmitting) {
@@ -1166,6 +1180,9 @@ export struct ForumComposerPage {
     if (!/^\d+$/.test(this.route.threadId)) {
       return false;
     }
+    if (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0) {
+      return /^\d+$/.test(this.route.postId);
+    }
     return (this.route.mode !== ForumComposerMode.Quote && this.route.mode !== ForumComposerMode.Edit) ||
       /^\d+$/.test(this.route.postId);
   }
@@ -1195,6 +1212,8 @@ export struct ForumComposerPage {
     }
     if (this.route.mode === ForumComposerMode.Quote) {
       url += '&repquote=' + this.route.postId;
+    } else if (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0) {
+      url += '&reppost=' + this.route.postId;
     }
     return url + '&mobile=no&oh_compose=' + sequence;
   }
@@ -1280,13 +1299,14 @@ export struct ForumComposerPage {
       if (!this.hasUserSelectedCategory || !this.hasCategoryOption(this.categoryValue)) {
         this.categoryValue = payload.categoryValue;
       }
-      if (this.route.mode === ForumComposerMode.Quote &&
+      if ((this.route.mode === ForumComposerMode.Quote ||
+        (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0)) &&
         (!this.hasLoadedQuoteTemplate || this.webOperation === ComposerWebOperation.Submit)) {
         this.quoteMessagePrefix = payload.initialMessage.trim();
         this.quotePreviewText = this.extractQuotePreviewText(this.quoteMessagePrefix);
         this.hasLoadedQuoteTemplate = true;
         if (this.quoteMessagePrefix.length === 0) {
-          this.failPreflight('4D4Y 未提供可确认的引用内容，已阻止发表。');
+          this.failPreflight('4D4Y 未提供目标回复模板，已阻止发表。');
           return;
         }
       } else if (this.route.mode === ForumComposerMode.Edit && this.messageDraft.length === 0 &&
@@ -1895,7 +1915,8 @@ export struct ForumComposerPage {
       this.messageDraft.trim().length === 0) {
       return false;
     }
-    if (this.route.mode === ForumComposerMode.Quote && this.quoteMessagePrefix.trim().length === 0) {
+    if ((this.route.mode === ForumComposerMode.Quote ||
+      (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0)) && this.quoteMessagePrefix.trim().length === 0) {
       return false;
     }
     return !this.shouldShowSubjectInput() || this.subjectDraft.trim().length > 0;
@@ -1918,9 +1939,9 @@ export struct ForumComposerPage {
       .slice(0, 480);
   }
 
-  private getOutgoingMessage(): string {
-    const body: string = this.messageDraft.trim();
-    if (this.route.mode !== ForumComposerMode.Quote) {
+  private getOutgoingMessage(body: string): string {
+    if (this.route.mode !== ForumComposerMode.Quote &&
+      !(this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0)) {
       return body;
     }
     const quotePrefix: string = this.quoteMessagePrefix.trim();
@@ -1939,7 +1960,7 @@ export struct ForumComposerPage {
     this.submissionErrorMessage = '';
     this.submissionSequence += 1;
     this.pendingSubject = this.subjectDraft.trim();
-    this.pendingMessage = appendFourD4yPostTail(this.getOutgoingMessage(), this.postTailSettings,
+    this.pendingMessage = appendFourD4yPostTail(this.messageDraft.trim(), this.postTailSettings,
       this.route.mode === ForumComposerMode.Edit);
     this.pendingImageAttachmentIds = this.uploadedImageAttachmentIds.slice();
     this.pendingRemovedExistingImageAttachmentIds = this.route.mode === ForumComposerMode.Edit ?
@@ -2009,7 +2030,7 @@ export struct ForumComposerPage {
     const sequence: number = this.submissionSequence;
     let script: string = '';
     try {
-      script = this.getSubmissionScript(this.pendingSubject, this.pendingMessage,
+      script = this.getSubmissionScript(this.pendingSubject, this.getOutgoingMessage(this.pendingMessage),
         this.pendingCategoryValue, this.pendingTags, this.pendingImageAttachmentIds,
         this.pendingDiscardImageAttachmentIds, this.pendingRemovedExistingImageAttachmentIds,
         this.pendingRemovedNewImageAttachmentIds);
@@ -2749,7 +2770,8 @@ export struct ForumComposerPage {
       '  const removedExistingImageAttachmentIds = ' + safeRemovedExistingImageAttachmentIds + ';',
       '  const removedNewImageAttachmentIds = ' + safeRemovedNewImageAttachmentIds + ';',
       buildFourD4yPostFormBoundaryScript(expectedAction, this.route.threadId, this.route.postId,
-        'oh_compose', this.formSequence),
+        'oh_compose', this.formSequence, this.route.mode === ForumComposerMode.Quote ? 'repquote' :
+          (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0 ? 'reppost' : '')),
       '  message.value = ' + safeMessage + ';',
       '  const subject = form.querySelector("input[name=subject]");',
       '  if (subject) subject.value = ' + safeSubject + ';',

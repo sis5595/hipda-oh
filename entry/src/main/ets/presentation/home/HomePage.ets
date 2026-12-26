@@ -185,6 +185,8 @@ export struct HomePage {
     Stack({ alignContent: Alignment.TopStart }) {
       Web({ src: '', controller: this.forumWebController })
         .javaScriptAccess(true)
+        // ArkUI renders the extracted URLs. Only the interactive verification page needs Web images.
+        .onlineImageAccess(this.needsWebVerification)
         .domStorageAccess(true)
         // A new HomePage restarts oh_load at 1, so old board URLs can recur.
         // The thread list must be read from the current forum response.
@@ -405,7 +407,7 @@ export struct HomePage {
           .height(58)
           .textAlign(TextAlign.Center)
           .backgroundColor($r('app.color.drawer_avatar'))
-          .borderRadius(29)
+          .borderRadius(6)
         Column({ space: 3 }) {
           Text(this.getDrawerAccountName())
             .fontSize(19)
@@ -966,7 +968,7 @@ export struct HomePage {
             .width(36)
             .height(36)
             .objectFit(ImageFit.Cover)
-            .borderRadius(18)
+            .borderRadius(4)
             .margin({ right: 8 })
         }, (avatarUrl: string) => avatarUrl)
         Row({ space: 7 }) {
@@ -1465,6 +1467,8 @@ export struct HomePage {
     return {
       themeMode: this.drawerSettings.themeMode,
       fontScale: fontScale,
+      postSize: this.drawerSettings.postSize,
+      postWeight: this.drawerSettings.postWeight,
       postLineSpacing: this.drawerSettings.postLineSpacing,
       imageLoadPolicy: this.drawerSettings.imageLoadPolicy,
       quickForumIds: [...this.drawerSettings.quickForumIds],
@@ -1482,6 +1486,8 @@ export struct HomePage {
       splitPaneRatio: this.drawerSettings.splitPaneRatio,
       themeMode: this.drawerSettings.themeMode,
       fontScale: this.drawerSettings.fontScale,
+      postSize: this.drawerSettings.postSize,
+      postWeight: this.drawerSettings.postWeight,
       postLineSpacing: postLineSpacing,
       imageLoadPolicy: this.drawerSettings.imageLoadPolicy,
       quickForumIds: [...this.drawerSettings.quickForumIds],
@@ -1498,6 +1504,8 @@ export struct HomePage {
       splitPaneRatio: this.drawerSettings.splitPaneRatio,
       themeMode: themeMode,
       fontScale: this.drawerSettings.fontScale,
+      postSize: this.drawerSettings.postSize,
+      postWeight: this.drawerSettings.postWeight,
       postLineSpacing: this.drawerSettings.postLineSpacing,
       imageLoadPolicy: this.drawerSettings.imageLoadPolicy,
       quickForumIds: [...this.drawerSettings.quickForumIds],
@@ -1514,6 +1522,8 @@ export struct HomePage {
       splitPaneRatio: this.drawerSettings.splitPaneRatio,
       themeMode: this.drawerSettings.themeMode,
       fontScale: this.drawerSettings.fontScale,
+      postSize: this.drawerSettings.postSize,
+      postWeight: this.drawerSettings.postWeight,
       postLineSpacing: this.drawerSettings.postLineSpacing,
       imageLoadPolicy: this.drawerSettings.imageLoadPolicy,
       quickForumIds: [...this.drawerSettings.quickForumIds],

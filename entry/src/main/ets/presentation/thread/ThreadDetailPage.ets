@@ -174,6 +174,8 @@ export struct ThreadDetailPage {
   /** A value-only copy makes ArkUI re-render when the server snapshot changes. */
   @State blacklistedUserNames: string[] = [];
   @State imageLoadPolicy: FourD4yImageLoadPolicy = FourD4yImageLoadPolicy.Automatic;
+  @State postSize: number = 16;
+  @State postWeight: number = 400;
   @State postLineSpacing: number = 1;
   @State loadedPostImageUrls: string[] = [];
   /** Keeps ordinary pictures naturally sized while long images stay compact in the post stream. */
@@ -413,6 +415,8 @@ export struct ThreadDetailPage {
       Stack({ alignContent: Alignment.TopStart }) {
         Web({ src: '', controller: this.threadWebController })
           .javaScriptAccess(true)
+          // ArkUI renders the extracted URLs. Only the interactive verification page needs Web images.
+          .onlineImageAccess(this.needsWebVerification)
           .domStorageAccess(true)
           .onControllerAttached(() => {
             this.onThreadControllerAttached();
@@ -1213,7 +1217,7 @@ export struct ThreadDetailPage {
     if (!this.isPostHiddenByBlacklist(post)) {
       if (this.isPostTextSelectionMode(post)) {
         Text(this.getPostCopyText(post))
-          .fontSize(16)
+          .fontSize(this.postSize).fontWeight(this.postWeight)
           .fontColor($r('app.color.text_body'))
           .lineHeight(this.getPostLineHeight(25))
           .textSelectable(TextSelectableMode.SELECTABLE_FOCUSABLE)
@@ -1535,6 +1539,8 @@ export struct ThreadDetailPage {
         return;
       }
       this.imageLoadPolicy = settings.imageLoadPolicy;
+      this.postSize = settings.postSize;
+      this.postWeight = settings.postWeight;
       this.postLineSpacing = settings.postLineSpacing;
     } catch (_error) {
       if (!this.isThreadPageAlive) {
@@ -1614,8 +1620,8 @@ export struct ThreadDetailPage {
     smallSuffix: PostContent | undefined) {
     if (content.kind === 'emoji' && this.getContentUrl(content).length > 0) {
       Image(this.getContentUrl(content))
-        .width(28)
-        .height(28)
+        .width(this.postSize * 1.75)
+        .height(this.postSize * 1.75)
         .objectFit(ImageFit.Contain)
     } else if (content.kind === 'image' && this.getContentUrl(content).length > 0) {
       if (this.shouldLoadPostImage(content)) {
@@ -1695,7 +1701,7 @@ export struct ThreadDetailPage {
         }
         if (this.hasQuoteHeader(content)) {
           Text(content.value)
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.text_detail'))
             .lineHeight(this.getPostLineHeight(23))
             .maxLines(3)
@@ -1706,7 +1712,7 @@ export struct ThreadDetailPage {
           // NG renders unattributed quote blocks as complete body text, not
           // reply previews. Authors use them to lay out their own post.
           Text(content.value)
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.text_body'))
             .lineHeight(this.getPostLineHeight(23))
             .textSelectable(TextSelectableMode.SELECTABLE_UNFOCUSABLE)
@@ -1719,8 +1725,9 @@ export struct ThreadDetailPage {
       .borderRadius(6)
     } else if (content.kind === 'link' && content.isSmallText === true) {
       Text(content.value)
-        .fontSize(12)
-        .fontColor($r('app.color.brand'))
+        .fontSize(Math.round(this.postSize * 0.7))
+        .fontWeight(FontWeight.Normal)
+        .fontColor($r('app.color.text_chip'))
         .decoration({ type: TextDecorationType.Underline })
         .lineHeight(this.getPostLineHeight(18))
         .width('100%')
@@ -1734,13 +1741,13 @@ export struct ThreadDetailPage {
         }
         Column({ space: 2 }) {
           Text(this.getContentLabel(content))
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.brand'))
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.shouldShowContentUrl(content)) {
             Text(this.getContentUrl(content))
-              .fontSize(12)
+              .fontSize(Math.round(this.postSize * 0.75))
               .fontColor($r('app.color.text_secondary'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1760,12 +1767,14 @@ export struct ThreadDetailPage {
     } else {
       Text() {
         Span(content.value)
-          .fontSize(content.isSmallText === true ? 12 : 16)
-          .fontColor($r('app.color.text_body'))
+          .fontSize(content.isSmallText === true ? Math.round(this.postSize * 0.75) : this.postSize)
+          .fontWeight(content.isSmallText === true ? 400 : this.postWeight)
+          .fontColor(content.isSmallText === true ? $r('app.color.text_secondary') : $r('app.color.text_body'))
         if (smallSuffix !== undefined) {
           Span('  ' + smallSuffix.value)
-            .fontSize(12)
-            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.brand') : $r('app.color.text_body'))
+            .fontSize(Math.round(this.postSize * 0.7))
+            .fontWeight(FontWeight.Normal)
+            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.text_chip') : $r('app.color.text_secondary'))
             .decoration({ type: smallSuffix.kind === 'link' ? TextDecorationType.Underline : TextDecorationType.None })
             .onClick(() => {
               if (smallSuffix !== undefined && smallSuffix.kind === 'link') this.openContent(smallSuffix);
@@ -1796,7 +1805,7 @@ export struct ThreadDetailPage {
   }
 
   private getPostLineHeight(baseLineHeight: number): number {
-    return Math.round(baseLineHeight * this.postLineSpacing);
+    return Math.round(baseLineHeight * this.postSize / 16 * this.postLineSpacing);
   }
 
   @Builder
@@ -1963,6 +1972,20 @@ export struct ThreadDetailPage {
               }
             })
         }
+        Row() {
+          Blank().layoutWeight(1)
+          Button('高级回复 · 添加图片')
+            .type(ButtonType.Normal)
+            .height(36)
+            .fontSize(14)
+            .fontColor($r('app.color.brand'))
+            .backgroundColor(Color.Transparent)
+            .enabled(!this.isReplySubmitting)
+            .onClick(() => {
+              this.openAdvancedReplyComposer();
+            })
+        }
+        .width('100%')
         Row({ space: 8 }) {
           Text('×')
             .fontSize(26)
@@ -1986,7 +2009,9 @@ export struct ThreadDetailPage {
             .id(this.quickReplyInputId)
             .defaultFocus(!this.isPostContextMenuVisible)
             .layoutWeight(1)
-            .maxLines(6)
+            // Bound the editor viewport, leaving the paragraph and caret free to scroll.
+            .constraintSize({ maxHeight: Math.max(48, Math.min(134, this.viewportHeight * 0.4)) })
+            .barState(BarState.Auto)
             .fontSize(17)
             .fontColor($r('app.color.text_primary'))
             .placeholderColor($r('app.color.text_muted'))
@@ -2663,7 +2688,7 @@ export struct ThreadDetailPage {
     if (!this.isLoggedIn || this.route.threadId.length === 0) {
       return;
     }
-    if (post !== undefined && /^\d+$/.test(post.id)) {
+    if (post !== undefined) {
       this.showQuickReply(QuickReplyMode.Reply, post);
       return;
     }
@@ -2681,7 +2706,7 @@ export struct ThreadDetailPage {
     if (!this.isLoggedIn || !/^\d+$/.test(this.route.threadId)) {
       return;
     }
-    if (mode === QuickReplyMode.Quote && (post === undefined || !/^\d+$/.test(post.id))) {
+    if (mode !== QuickReplyMode.Thread && (post === undefined || !/^\d+$/.test(post.id))) {
       return;
     }
     this.quickReplyMode = mode;
@@ -2732,6 +2757,7 @@ export struct ThreadDetailPage {
     const postId: string = this.quickReplyTargetPostId;
     const floor: number = this.quickReplyTargetFloor;
     const authorName: string = this.quickReplyTargetAuthorName;
+    if (quickMode !== QuickReplyMode.Thread && !/^\d+$/.test(postId)) return;
     this.closeQuickReply(true);
     if (quickMode === QuickReplyMode.Quote && /^\d+$/.test(postId)) {
       this.pathStack.pushPathByName('ForumComposer', createQuoteComposerRouteParams(
@@ -2742,9 +2768,14 @@ export struct ThreadDetailPage {
       });
       return;
     }
-    this.pathStack.pushPathByName('ForumComposer',
-      createReplyComposerRouteParams(this.route.threadId, this.resolvedTitle || this.route.threadTitle,
-        this.route.forumId, initialDraft), (popInfo: PopInfo) => {
+    const reply = createReplyComposerRouteParams(this.route.threadId, this.resolvedTitle || this.route.threadTitle,
+      this.route.forumId, initialDraft);
+    if (quickMode === QuickReplyMode.Reply) {
+      reply.postId = postId;
+      reply.quotedFloor = floor;
+      reply.quotedAuthorName = authorName;
+    }
+    this.pathStack.pushPathByName('ForumComposer', reply, (popInfo: PopInfo) => {
           this.refreshAfterComposerReply(popInfo);
         });
   }
@@ -3254,10 +3285,12 @@ export struct ThreadDetailPage {
     this.isReplyFormReady = false;
     this.replyPreflightMessage = '';
     this.replyFormUrl = 'https://www.4d4y.com/forum/post.php?action=reply&tid=' + this.route.threadId;
-    // Only a quote asks the live server form to generate a quote prefix. The
+    // Discuz generates distinct prefixes for a floor reply and a quotation. The
     // prefix remains in the ArkWeb DOM and is joined there at submission time.
     if (this.quickReplyMode === QuickReplyMode.Quote && /^\d+$/.test(this.quickReplyTargetPostId)) {
       this.replyFormUrl += '&repquote=' + this.quickReplyTargetPostId;
+    } else if (this.quickReplyMode === QuickReplyMode.Reply) {
+      this.replyFormUrl += '&reppost=' + this.quickReplyTargetPostId;
     }
     this.replyFormUrl += '&oh_reply_prepare=' + sequence;
     this.startReplyPreflightWatchdog(sequence);
@@ -3383,7 +3416,7 @@ export struct ThreadDetailPage {
     try {
       await this.replyWebController.runJavaScript(
         this.getReplySubmissionScript(this.pendingReplyDraft,
-          this.quickReplyMode === QuickReplyMode.Quote && /^\d+$/.test(this.quickReplyTargetPostId))
+          this.quickReplyMode !== QuickReplyMode.Thread && /^\d+$/.test(this.quickReplyTargetPostId))
       );
     } catch (_error) {
       // Navigation can interrupt runJavaScript after the browser has accepted
@@ -3479,12 +3512,14 @@ export struct ThreadDetailPage {
     const safePreserveQuoteTemplate: string = JSON.stringify(preserveQuoteTemplate);
     return [
       '(() => {',
-      buildFourD4yPostFormBoundaryScript('reply', this.route.threadId, '', 'oh_reply_prepare', this.replyPreflightSequence),
+      buildFourD4yPostFormBoundaryScript('reply', this.route.threadId, this.quickReplyTargetPostId || '', 'oh_reply_prepare', this.replyPreflightSequence,
+        this.quickReplyMode === QuickReplyMode.Reply ? 'reppost' : (this.quickReplyMode === QuickReplyMode.Quote ? 'repquote' : '')),
       // NG and the live Discuz form both use the URL-level signal. A body-only
       // submit button value is not sufficient on every 4D4Y reply template.
       '  actionUrl.searchParams.set("replysubmit", "yes");',
       '  const keepQuote = ' + safePreserveQuoteTemplate + ';',
       '  const quotePrefix = keepQuote && typeof message.value === "string" ? message.value.trim() : "";',
+      '  if (keepQuote && !quotePrefix) throw new Error("missing-reply-template");',
       '  message.value = quotePrefix.length > 0 ? quotePrefix + "\\n\\n" + ' + safeDraft + ' : ' + safeDraft + ';',
       // Submit a clean native form so the legacy WYSIWYG/onclick handler cannot
       // replace the native draft or swallow navigation. Fresh security fields
@@ -5257,18 +5292,24 @@ export struct ThreadDetailPage {
       '  };',
       '  // Preserve semantic line breaks without relying on innerText on a',
       '  // detached clone (or on the hidden Web view layout).',
+      "  const emojiText = raw => raw.replace(/&(?:amp;)?#(x[\\da-f]{1,6}|\\d{1,7});/gi, (source, digits) => {",
+      "    const cp = Number(digits[0].toLowerCase() === \"x\" ? \"0\" + digits : digits);",
+      "    return (cp >= 0x1f000 && cp <= 0x1faff) || (cp >= 0x2600 && cp <= 0x27bf) ||",
+      "      [0x200d, 0xfe0f, 0x20e3].includes(cp) ? String.fromCodePoint(cp) : source;",
+      "  });",
+      '  const protectsLiteralText = tag => tag === "pre" || tag === "code";',
       '  const getPlainQuoteText = (root) => {',
       '    let value = "";',
       '    const lineBreak = () => { if (value && !/\\n[ \\t\\r\\f]*$/.test(value)) value += "\\n"; };',
       '    const walk = (node, preserveWhitespace) => {',
-      '      if (node.nodeType === 3) { const raw = node.nodeValue || ""; value += preserveWhitespace ? raw : raw.replace(/[ \\t\\r\\n\\f]+/g, " "); return; }',
+      '      if (node.nodeType === 3) { const raw = preserveWhitespace ? node.nodeValue || "" : emojiText(node.nodeValue || ""); value += preserveWhitespace ? raw : raw.replace(/[ \\t\\r\\n\\f]+/g, " "); return; }',
       '      if (node.nodeType !== 1) return;',
       '      const tag = node.tagName.toLowerCase();',
       '      if (tag === "script" || tag === "style") return;',
       '      if (tag === "br") { value += "\\n"; return; }',
       '      const isBlock = node !== root && /^(?:p|div|li|blockquote|pre|tr|h[1-6])$/.test(tag);',
       '      if (isBlock) lineBreak();',
-      '      Array.from(node.childNodes).forEach((child) => walk(child, preserveWhitespace || tag === "pre"));',
+      '      Array.from(node.childNodes).forEach((child) => walk(child, preserveWhitespace || protectsLiteralText(tag)));',
       '      if (isBlock) lineBreak();',
       '    };',
       '    walk(root, false);',
@@ -5312,6 +5353,7 @@ export struct ThreadDetailPage {
       '  };',
       '  const extractContent = (body, postContainer) => {',
       '    const values = [];',
+      '    const compactLinks = new Set();',
       '    const push = (kind, value, url, previewUrl, quoteData, smallText) => {',
       '      // NG appends adjacent text fragments; a DOM-node boundary is not',
       '      // a line break. Trim only after the complete text run is read, so',
@@ -5339,7 +5381,7 @@ export struct ThreadDetailPage {
       '      if (last && last.kind === "text" && !/\\n[ \\t\\r\\f]*$/.test(last.value)) push("text", "\\n");',
       '    };',
       '    const walk = (node, preserveWhitespace, smallText) => {',
-      '      if (node.nodeType === 3) { const raw = node.nodeValue || ""; push("text", preserveWhitespace ? raw : raw.replace(/[ \\t\\r\\n\\f]+/g, " "), "", "", null, smallText); return; }',
+      '      if (node.nodeType === 3) { const raw = preserveWhitespace ? node.nodeValue || "" : emojiText(node.nodeValue || ""); push("text", preserveWhitespace ? raw : raw.replace(/[ \\t\\r\\n\\f]+/g, " "), "", "", null, smallText); return; }',
       '      if (node.nodeType !== 1) return;',
       '      const tag = node.tagName.toLowerCase();',
       '      smallText = smallText === true || tag === "small" || (tag === "font" && (node.getAttribute("size") || "").trim() === "1");',
@@ -5392,6 +5434,12 @@ export struct ThreadDetailPage {
       '          const kind = isAttachment ? "attachment" : (isVideoUrl(url) ? "video" : "link");',
       '          const label = isAttachment ? (node.getAttribute("title") || toText(node) || url) : (toText(node) || url);',
       '          const smallFont = node.querySelector("font[size=\\"1\\"], small");',
+      "          // Dis wraps the anchor in a compact FONT. The nested color FONT may have a different computed size.",
+      "          const outer = node.parentElement;",
+      "          if (outer && outer.tagName === \"FONT\" && toText(outer) === label &&",
+      "              /(?:^|;)\\s*font-size\\s*:\\s*(?:[89]|1[01])px\\s*(?:;|$)/i.test(outer.getAttribute(\"style\") || \"\")) {",
+      "            compactLinks.add(url);",
+      "          }",
       '          const isSmallLink = smallText || (smallFont && toText(smallFont) === toText(node));',
       '          push(kind, label, url, "", null, isSmallLink === true || !!isSmallLink);',
       '        }',
@@ -5404,7 +5452,7 @@ export struct ThreadDetailPage {
       '      }',
       '      const isBlock = node !== body && /^(?:p|div|li|blockquote|pre|tr|h[1-6])$/.test(tag);',
       '      if (isBlock) blockBreak();',
-      '      Array.from(node.childNodes).forEach((child) => walk(child, preserveWhitespace || tag === "pre", smallText));',
+      '      Array.from(node.childNodes).forEach((child) => walk(child, preserveWhitespace || protectsLiteralText(tag), smallText));',
       '      if (isBlock) blockBreak();',
       '    };',
       '    if (body) walk(body);',
@@ -5421,7 +5469,17 @@ export struct ThreadDetailPage {
       '      });',
       '    }',
       '    values.forEach((item) => { if (item.kind === "text") item.value = item.value.trim(); });',
-      '    return values.filter((item) => item.kind !== "text" || item.value.length > 0);',
+      "    const visible = values.filter((item) => item.kind !== \"text\" || item.value.length > 0);",
+      "    const tail = visible[visible.length - 1];",
+      "    if (visible.length > 1 && tail.kind === \"link\" && /^Dis\\s+iOS$/i.test(tail.value)) {",
+      "      const target = new URL(tail.url);",
+      "      const ids = target.searchParams.getAll(\"tid\");",
+      "      if (target.origin === \"https://www.4d4y.com\" && target.pathname === \"/forum/viewthread.php\" &&",
+      "          ids.length === 1 && (ids[0] === \"3470745\" || (/^\\d+$/.test(ids[0]) && compactLinks.has(tail.url)))) {",
+      "        tail.isSmallText = true;",
+      "      }",
+      "    }",
+      "    return visible;",
       '  };',
       '  const params = new URLSearchParams(location.search);',
       '  let forumId = "";',

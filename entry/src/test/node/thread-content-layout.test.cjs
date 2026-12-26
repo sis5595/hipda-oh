@@ -30,6 +30,7 @@ class Element {
     this.id = attributes.id || '';
     this.classList = { contains: value => (attributes.class || '').split(' ').includes(value) };
   }
+  get parentElement() { return this.parent; }
   get textContent() { return this.childNodes.map(n => n.nodeValue || n.textContent || '').join(''); }
   getAttribute(name) { return this.attributes[name] || null; }
   cloneNode() {
@@ -204,9 +205,9 @@ vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.resolve(__dirname,
   '../../main/ets/domain/reader/FourD4yReaderContracts.ets'), 'utf8'), { compilerOptions: {
   target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS
 } }).outputText, { exports: contracts });
-function extractPage(authorHref, forumLinks = []) {
+function extractPage(authorHref, forumLinks = [], children = [text('sample body')]) {
   const author = authorHref === undefined ? null : new Element('a', [text('sample')], { href: authorHref });
-  const body = new Element('div', [text('sample body')], { id: 'postmessage_1' });
+  const body = new Element('div', children, { id: 'postmessage_1' });
   const post = new Element('div', [body], { id: 'post_1' });
   post.querySelector = selector => {
     if (selector.startsWith('.sub a[')) return author;
@@ -267,3 +268,58 @@ const oldPayload = JSON.parse(extractPage('space.php?uid=123'));
 delete oldPayload.forumId;
 assert.ok(contracts.parseThreadWebPayload(JSON.stringify(oldPayload)));
 console.log('PASS: breadcrumb-only board identity; no post/quote links, foreign origins or ambiguous fid.');
+
+const continuous = 'Z'.repeat(16000) + '最后一字';
+const paragraphs = Array.from({ length: 80 }, (_, i) => '第' + i + '段' + '正文'.repeat(24));
+const longRaw = extractPage(undefined, [], [
+  ...paragraphs.map(p => element('p', text(p))),
+  quote(element('blockquote', text(continuous))),
+  image, text(continuous)
+]);
+const blocks = contracts.parseThreadWebPayload(JSON.stringify(longRaw)).posts[0].content;
+assert.deepEqual(Array.from(blocks, b => b.kind), ['text', 'quote', 'image', 'text']);
+assert.equal(blocks[0].value, paragraphs.join('\n'));
+assert.equal(blocks[1].value, continuous);
+assert.equal(blocks[2].url, image.getAttribute('src'));
+assert.equal(blocks[3].value, continuous);
+
+for (const sample of ['中😀A', '👍🏽', '👩🏽‍💻', '👨‍👩‍👧', '🇨🇳', '❤️', '1️⃣']) {
+  assert.equal(value(text(sample)), sample);
+  const escaped = Array.from(sample, c => c === '1' || c === '中' || c === 'A' ? c : '&#' + c.codePointAt(0) + ';').join('');
+  assert.equal(value(text(escaped)), sample);
+}
+assert.equal(value(text('&amp;#x1F600; &#60; &#9999999;')), '😀 &#60; &#9999999;');
+assert.equal(value(element('pre', text('&#128512;'))), '&#128512;');
+
+const disUrl = 'https://www.4d4y.com/forum/viewthread.php?tid=3470745';
+const dis = new Element('a', [text('Dis iOS')], { href: disUrl });
+const suffix = extract(text('内容'), dis)[1];
+assert.equal(suffix.isSmallText, true);
+assert.equal(suffix.url, disUrl);
+assert.equal(extract(dis)[0].isSmallText, undefined);
+assert.equal(extract(text('内容'), dis, text('后文'))[1].isSmallText, undefined);
+assert.equal(extract(text('内容'), new Element('a', [text('Dis iOS')], { href: disUrl+'0' }))[1].isSmallText, undefined);
+
+for (const tag of ['code', 'pre']) {
+  const literal = '&#128512; &#x1F44D; 👋🏽';
+  const snippet = () => element(tag, element('span', text(literal)));
+  assert.equal(value(snippet()), literal);
+  assert.equal(extract(quote(snippet()))[0].value, literal);
+  const mixed = extract(quote(quote(snippet()), element('br'), text('普通 &#128512; 👩🏽‍💻 🇨🇳 1️⃣')))[0].value;
+  assert.ok(mixed.includes(literal) && mixed.endsWith('普通 😀 👩🏽‍💻 🇨🇳 1️⃣'), mixed);
+}
+
+const wrappedDis = (href, label = 'DIS iOS', style = 'font-size: 9px;') =>
+  new Element('font', [new Element('a', [new Element('font', [text(label)], { color: '#999999' })], { href })], { style });
+for (const href of ['viewthread.php?page=1&tid=3470745#last', 'viewthread.php?tid=321']) {
+  const actual = extract(text('正文'), wrappedDis(href))[1];
+  assert.equal(actual.isSmallText, true);
+  assert.equal(actual.value, 'DIS iOS');
+  assert.equal(actual.url, 'https://www.4d4y.com/forum/' + href);
+}
+for (const candidate of [wrappedDis('https://example.org/forum/viewthread.php?tid=3470745'),
+  wrappedDis('viewthread.php?tid=321','Dis iOS','font-size: 18px'),
+  wrappedDis('viewthread.php?tid=321','讨论 Dis iOS'), wrappedDis('viewthread.php?tid=321&tid=321')]) {
+  assert.equal(extract(text('正文'), candidate)[1].isSmallText, undefined);
+}
+assert.equal(extract(text('正文'), wrappedDis(disUrl), text('后文'))[1].isSmallText, undefined);

@@ -15,7 +15,7 @@ export function isCurrentFourD4yPostPreflightUrl(url: string, action: string, th
 
 /** Final write boundary shared by quick reply, advanced reply and edit. */
 export function buildFourD4yPostFormBoundaryScript(action: string, threadId: string, postId: string,
-  marker: string, sequence: number): string {
+  marker: string, sequence: number, replyKey: string = ''): string {
   return `
     const expectedPostAction = ${JSON.stringify(action)};
     const expectedPostThread = ${JSON.stringify(threadId)};
@@ -24,6 +24,10 @@ export function buildFourD4yPostFormBoundaryScript(action: string, threadId: str
     const singlePostParam = (url, key, value) => url.searchParams.getAll(key).length === 1 &&
       url.searchParams.get(key) === value;
     const postDocument = new URL(location.href);
+    const replyKey = ${JSON.stringify(replyKey)};
+    if (expectedPostAction === 'reply' && ['reppost', 'repquote'].some(key =>
+      key === replyKey ? !/^[0-9]+$/.test(expectedPostId) || !singlePostParam(postDocument, key, expectedPostId)
+        : postDocument.searchParams.has(key))) throw new Error('post-document-not-current');
     if (!postEndpoint(postDocument) || window.__hipdaPostSubmitted ||
       !singlePostParam(postDocument, 'action', expectedPostAction) ||
       !singlePostParam(postDocument, 'tid', expectedPostThread) ||
@@ -43,6 +47,16 @@ export function buildFourD4yPostFormBoundaryScript(action: string, threadId: str
           return inUrl.length <= 1 && inUrl.concat(inBody).length > 0 &&
             inUrl.concat(inBody).every(entry => entry === value);
         };
+        if (expectedPostAction === 'reply') {
+          for (const key of ['reppost','repquote']) {
+            const explicit = target.searchParams.getAll(key).concat(
+              Array.from(candidate.querySelectorAll('input[name]'))
+                .filter(input => input.getAttribute('name') === key).map(input => input.value));
+            if (explicit.length && (key !== replyKey || explicit.length !== 1 || explicit[0] !== expectedPostId)) {
+              return false;
+            }
+          }
+        }
         return matchesIdentity('tid', expectedPostThread) &&
           (expectedPostAction !== 'edit' || matchesIdentity('pid', expectedPostId));
       } catch (_) { return false; }
