@@ -298,3 +298,12 @@ assert.equal(suffix.url, disUrl);
 assert.equal(extract(dis)[0].isSmallText, undefined);
 assert.equal(extract(text('内容'), dis, text('后文'))[1].isSmallText, undefined);
 assert.equal(extract(text('内容'), new Element('a', [text('Dis iOS')], { href: disUrl+'0' }))[1].isSmallText, undefined);
+
+for (const tag of ['code', 'pre']) {
+  const literal = '&#128512; &#x1F44D; 👋🏽';
+  const snippet = () => element(tag, element('span', text(literal)));
+  assert.equal(value(snippet()), literal);
+  assert.equal(extract(quote(snippet()))[0].value, literal);
+  const mixed = extract(quote(quote(snippet()), element('br'), text('普通 &#128512; 👩🏽‍💻 🇨🇳 1️⃣')))[0].value;
+  assert.ok(mixed.includes(literal) && mixed.endsWith('普通 😀 👩🏽‍💻 🇨🇳 1️⃣'), mixed);
+}
