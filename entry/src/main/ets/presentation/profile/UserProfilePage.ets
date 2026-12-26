@@ -113,12 +113,12 @@ export struct UserProfilePage {
               .width(68)
               .height(68)
               .objectFit(ImageFit.Cover)
-              .borderRadius(34)
+              .borderRadius(7)
           }
         }
         .width(68)
         .height(68)
-        .borderRadius(34)
+        .borderRadius(7)
         .backgroundColor($r('app.color.drawer_avatar'))
         Text(this.resolvedUserName || this.route.userName)
           .fontSize(20)

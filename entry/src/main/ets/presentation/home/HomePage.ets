@@ -407,7 +407,7 @@ export struct HomePage {
           .height(58)
           .textAlign(TextAlign.Center)
           .backgroundColor($r('app.color.drawer_avatar'))
-          .borderRadius(29)
+          .borderRadius(6)
         Column({ space: 3 }) {
           Text(this.getDrawerAccountName())
             .fontSize(19)
@@ -968,7 +968,7 @@ export struct HomePage {
             .width(36)
             .height(36)
             .objectFit(ImageFit.Cover)
-            .borderRadius(18)
+            .borderRadius(4)
             .margin({ right: 8 })
         }, (avatarUrl: string) => avatarUrl)
         Row({ space: 7 }) {
