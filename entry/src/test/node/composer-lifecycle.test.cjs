@@ -16,6 +16,7 @@ let requests = 0;
 const code = 'class Editor { ' +
   method('  aboutToDisappear(): void {', '  build() {') +
   method('  private async uploadNativeImage(', '  private buildNativeImageUploadPayload(') +
+  method('  private getOutgoingMessage(', '  private submit():') +
   method('  private async submitLoadedForm():', '  private async readSubmissionResult():') +
   ' } exports.Editor = Editor;';
 const output = {};

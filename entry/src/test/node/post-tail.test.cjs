@@ -87,7 +87,7 @@ for (const [file, property, methods] of [
 const reader = fs.readFileSync(path.join(root, 'presentation/thread/ThreadDetailPage.ets'), 'utf8');
 const composer = fs.readFileSync(path.join(root, 'presentation/composer/ForumComposerPage.ets'), 'utf8');
 assert.match(reader, /pendingReplyDraft = appendFourD4yPostTail\(draft, this\.postTailSettings\)/);
-assert.match(composer, /appendFourD4yPostTail\(this\.getOutgoingMessage\(\), this\.postTailSettings,\s*this\.route\.mode === ForumComposerMode\.Edit\)/);
+assert.match(composer, /appendFourD4yPostTail\(this\.messageDraft\.trim\(\), this\.postTailSettings,\s*this\.route\.mode === ForumComposerMode\.Edit\)/);
 for (const file of ['presentation/notice/PrivateMessageDetailPage.ets', 'presentation/notice/PrivateMessageComposePage.ets']) {
   const fullPath = path.join(root, file);
   if (fs.existsSync(fullPath)) assert.doesNotMatch(fs.readFileSync(fullPath, 'utf8'), /appendFourD4yPostTail/);
