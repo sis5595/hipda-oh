@@ -281,3 +281,11 @@ assert.equal(blocks[0].value, paragraphs.join('\n'));
 assert.equal(blocks[1].value, continuous);
 assert.equal(blocks[2].url, image.getAttribute('src'));
 assert.equal(blocks[3].value, continuous);
+
+for (const sample of ['中😀A', '👍🏽', '👩🏽‍💻', '👨‍👩‍👧', '🇨🇳', '❤️', '1️⃣']) {
+  assert.equal(value(text(sample)), sample);
+  const escaped = Array.from(sample, c => c === '1' || c === '中' || c === 'A' ? c : '&#' + c.codePointAt(0) + ';').join('');
+  assert.equal(value(text(escaped)), sample);
+}
+assert.equal(value(text('&amp;#x1F600; &#60; &#9999999;')), '😀 &#60; &#9999999;');
+assert.equal(value(element('pre', text('&#128512;'))), '&#128512;');
