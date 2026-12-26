@@ -289,3 +289,12 @@ for (const sample of ['中😀A', '👍🏽', '👩🏽‍💻', '👨‍👩‍
 }
 assert.equal(value(text('&amp;#x1F600; &#60; &#9999999;')), '😀 &#60; &#9999999;');
 assert.equal(value(element('pre', text('&#128512;'))), '&#128512;');
+
+const disUrl = 'https://www.4d4y.com/forum/viewthread.php?tid=3470745';
+const dis = new Element('a', [text('Dis iOS')], { href: disUrl });
+const suffix = extract(text('内容'), dis)[1];
+assert.equal(suffix.isSmallText, true);
+assert.equal(suffix.url, disUrl);
+assert.equal(extract(dis)[0].isSmallText, undefined);
+assert.equal(extract(text('内容'), dis, text('后文'))[1].isSmallText, undefined);
+assert.equal(extract(text('内容'), new Element('a', [text('Dis iOS')], { href: disUrl+'0' }))[1].isSmallText, undefined);

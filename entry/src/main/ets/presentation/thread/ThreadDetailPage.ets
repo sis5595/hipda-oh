@@ -1768,11 +1768,11 @@ export struct ThreadDetailPage {
         Span(content.value)
           .fontSize(content.isSmallText === true ? Math.round(this.postSize * 0.75) : this.postSize)
           .fontWeight(content.isSmallText === true ? 400 : this.postWeight)
-          .fontColor($r('app.color.text_body'))
+          .fontColor(content.isSmallText === true ? $r('app.color.text_secondary') : $r('app.color.text_body'))
         if (smallSuffix !== undefined) {
           Span('  ' + smallSuffix.value)
             .fontSize(Math.round(this.postSize * 0.75))
-            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.brand') : $r('app.color.text_body'))
+            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.brand') : $r('app.color.text_secondary'))
             .decoration({ type: smallSuffix.kind === 'link' ? TextDecorationType.Underline : TextDecorationType.None })
             .onClick(() => {
               if (smallSuffix !== undefined && smallSuffix.kind === 'link') this.openContent(smallSuffix);
@@ -5459,7 +5459,11 @@ export struct ThreadDetailPage {
       '      });',
       '    }',
       '    values.forEach((item) => { if (item.kind === "text") item.value = item.value.trim(); });',
-      '    return values.filter((item) => item.kind !== "text" || item.value.length > 0);',
+      "    const visible = values.filter((item) => item.kind !== \"text\" || item.value.length > 0);",
+      "    const tail = visible[visible.length - 1];",
+      "    if (visible.length > 1 && tail.kind === \"link\" && tail.value === \"Dis iOS\" &&",
+      "        tail.url === \"https://www.4d4y.com/forum/viewthread.php?tid=3470745\") tail.isSmallText = true;",
+      "    return visible;",
       '  };',
       '  const params = new URLSearchParams(location.search);',
       '  let forumId = "";',
