@@ -141,3 +141,25 @@ for (const [mode,key] of [['thread',''],['reply','reppost'],['quote','repquote']
   }
   assert.equal(page.getOutgoingMessage(draft),(key?prefix+'\n\n':'')+draft);
 }
+
+for (const quick of [false,true]) {
+  for (const key of ['', 'reppost', 'repquote']) {
+    const other = key === 'reppost' ? 'repquote' : 'reppost';
+    const same = key || 'reppost';
+    for (const [query,fields,ok] of [
+      ['',[],true], [same+'=456',[],!!key], ['',[[same,'456']],!!key],
+      [same+'=457',[],false], ['',[[same,'457']],false], [other+'=456',[],false],
+      ['',[[other,'456']],false], [same+'=456&'+same+'=456',[],false],
+      ['',[[same,'456'],[same,'456']],false], [same+'=456',[[same,'456']],false],
+      [same+'=456',[[other,'456']],false], [same+'=456',[[same,'457']],false]
+    ]) {
+      const target = 'https://www.4d4y.com/forum/post.php?action=reply&tid=123&'+query;
+      const e = environment(quick?'quick':key==='repquote'?'quote':'reply',{key,target});
+      if (key) e.globals.location.href += '&'+key+'=456';
+      for (const [name,value] of fields) e.form.fields.push({name,value,getAttribute:k=>k==='name'?name:''});
+      if (ok) vm.runInNewContext(e.script,e.globals);
+      else assert.throws(()=>vm.runInNewContext(e.script,e.globals),/post-form-not-ready/);
+      assert.equal(e.submissions.length,Number(ok));
+    }
+  }
+}

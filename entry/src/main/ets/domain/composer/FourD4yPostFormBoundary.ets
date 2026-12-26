@@ -47,6 +47,16 @@ export function buildFourD4yPostFormBoundaryScript(action: string, threadId: str
           return inUrl.length <= 1 && inUrl.concat(inBody).length > 0 &&
             inUrl.concat(inBody).every(entry => entry === value);
         };
+        if (expectedPostAction === 'reply') {
+          for (const key of ['reppost','repquote']) {
+            const explicit = target.searchParams.getAll(key).concat(
+              Array.from(candidate.querySelectorAll('input[name]'))
+                .filter(input => input.getAttribute('name') === key).map(input => input.value));
+            if (explicit.length && (key !== replyKey || explicit.length !== 1 || explicit[0] !== expectedPostId)) {
+              return false;
+            }
+          }
+        }
         return matchesIdentity('tid', expectedPostThread) &&
           (expectedPostAction !== 'edit' || matchesIdentity('pid', expectedPostId));
       } catch (_) { return false; }
