@@ -2681,7 +2681,7 @@ export struct ThreadDetailPage {
     if (!this.isLoggedIn || this.route.threadId.length === 0) {
       return;
     }
-    if (post !== undefined && /^\d+$/.test(post.id)) {
+    if (post !== undefined) {
       this.showQuickReply(QuickReplyMode.Reply, post);
       return;
     }
@@ -3506,7 +3506,7 @@ export struct ThreadDetailPage {
     return [
       '(() => {',
       buildFourD4yPostFormBoundaryScript('reply', this.route.threadId, this.quickReplyTargetPostId || '', 'oh_reply_prepare', this.replyPreflightSequence,
-        this.quickReplyMode === 'reply' ? 'reppost' : (this.quickReplyMode === 'quote' ? 'repquote' : '')),
+        this.quickReplyMode === QuickReplyMode.Reply ? 'reppost' : (this.quickReplyMode === QuickReplyMode.Quote ? 'repquote' : '')),
       // NG and the live Discuz form both use the URL-level signal. A body-only
       // submit button value is not sufficient on every 4D4Y reply template.
       '  actionUrl.searchParams.set("replysubmit", "yes");',

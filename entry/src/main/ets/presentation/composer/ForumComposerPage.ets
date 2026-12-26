@@ -1180,6 +1180,9 @@ export struct ForumComposerPage {
     if (!/^\d+$/.test(this.route.threadId)) {
       return false;
     }
+    if (this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0) {
+      return /^\d+$/.test(this.route.postId);
+    }
     return (this.route.mode !== ForumComposerMode.Quote && this.route.mode !== ForumComposerMode.Edit) ||
       /^\d+$/.test(this.route.postId);
   }
@@ -1303,7 +1306,7 @@ export struct ForumComposerPage {
         this.quotePreviewText = this.extractQuotePreviewText(this.quoteMessagePrefix);
         this.hasLoadedQuoteTemplate = true;
         if (this.quoteMessagePrefix.length === 0) {
-          this.failPreflight('4D4Y 未提供可确认的引用内容，已阻止发表。');
+          this.failPreflight('4D4Y 未提供目标回复模板，已阻止发表。');
           return;
         }
       } else if (this.route.mode === ForumComposerMode.Edit && this.messageDraft.length === 0 &&
@@ -1936,8 +1939,7 @@ export struct ForumComposerPage {
       .slice(0, 480);
   }
 
-  private getOutgoingMessage(): string {
-    const body: string = this.messageDraft.trim();
+  private getOutgoingMessage(body: string): string {
     if (this.route.mode !== ForumComposerMode.Quote &&
       !(this.route.mode === ForumComposerMode.Reply && this.route.postId.length > 0)) {
       return body;
@@ -1958,7 +1960,7 @@ export struct ForumComposerPage {
     this.submissionErrorMessage = '';
     this.submissionSequence += 1;
     this.pendingSubject = this.subjectDraft.trim();
-    this.pendingMessage = appendFourD4yPostTail(this.getOutgoingMessage(), this.postTailSettings,
+    this.pendingMessage = appendFourD4yPostTail(this.messageDraft.trim(), this.postTailSettings,
       this.route.mode === ForumComposerMode.Edit);
     this.pendingImageAttachmentIds = this.uploadedImageAttachmentIds.slice();
     this.pendingRemovedExistingImageAttachmentIds = this.route.mode === ForumComposerMode.Edit ?
@@ -2028,7 +2030,7 @@ export struct ForumComposerPage {
     const sequence: number = this.submissionSequence;
     let script: string = '';
     try {
-      script = this.getSubmissionScript(this.pendingSubject, this.pendingMessage,
+      script = this.getSubmissionScript(this.pendingSubject, this.getOutgoingMessage(this.pendingMessage),
         this.pendingCategoryValue, this.pendingTags, this.pendingImageAttachmentIds,
         this.pendingDiscardImageAttachmentIds, this.pendingRemovedExistingImageAttachmentIds,
         this.pendingRemovedNewImageAttachmentIds);

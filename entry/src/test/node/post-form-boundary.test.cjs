@@ -22,7 +22,7 @@ vm.runInNewContext(compile('class Writer {' +
     '  private getReplySubmissionResultScript(') +
   method('presentation/composer/ForumComposerPage.ets', '  private getSubmissionScript(',
     '  private getSubmissionResultScript(') + '} exports.Writer = Writer;'),
-  { exports: output, ...boundary, ForumComposerMode: { Reply:'reply', NewThread:'newThread', Edit:'edit', Quote:'quote' } });
+  { exports: output, ...boundary, QuickReplyMode:{ Reply:"reply", Quote:"quote" }, ForumComposerMode: { Reply:'reply', NewThread:'newThread', Edit:'edit', Quote:'quote' } });
 function environment(mode = 'reply', changes = {}) {
   const action = mode === 'edit' ? 'edit' : 'reply';
   const suffix = mode === 'edit' ? '&pid=456' : '';
@@ -139,5 +139,5 @@ for (const [mode,key] of [['thread',''],['reply','reppost'],['quote','repquote']
       assert.deepEqual(new URL(url).searchParams.getAll(name), key===name?['456']:[]);
     }
   }
-  assert.equal(page.getOutgoingMessage(),(key?prefix+'\n\n':'')+draft);
+  assert.equal(page.getOutgoingMessage(draft),(key?prefix+'\n\n':'')+draft);
 }
