@@ -174,6 +174,8 @@ export struct ThreadDetailPage {
   /** A value-only copy makes ArkUI re-render when the server snapshot changes. */
   @State blacklistedUserNames: string[] = [];
   @State imageLoadPolicy: FourD4yImageLoadPolicy = FourD4yImageLoadPolicy.Automatic;
+  @State postSize: number = 16;
+  @State postWeight: number = 400;
   @State postLineSpacing: number = 1;
   @State loadedPostImageUrls: string[] = [];
   /** Keeps ordinary pictures naturally sized while long images stay compact in the post stream. */
@@ -1215,7 +1217,7 @@ export struct ThreadDetailPage {
     if (!this.isPostHiddenByBlacklist(post)) {
       if (this.isPostTextSelectionMode(post)) {
         Text(this.getPostCopyText(post))
-          .fontSize(16)
+          .fontSize(this.postSize).fontWeight(this.postWeight)
           .fontColor($r('app.color.text_body'))
           .lineHeight(this.getPostLineHeight(25))
           .textSelectable(TextSelectableMode.SELECTABLE_FOCUSABLE)
@@ -1537,6 +1539,8 @@ export struct ThreadDetailPage {
         return;
       }
       this.imageLoadPolicy = settings.imageLoadPolicy;
+      this.postSize = settings.postSize;
+      this.postWeight = settings.postWeight;
       this.postLineSpacing = settings.postLineSpacing;
     } catch (_error) {
       if (!this.isThreadPageAlive) {
@@ -1616,8 +1620,8 @@ export struct ThreadDetailPage {
     smallSuffix: PostContent | undefined) {
     if (content.kind === 'emoji' && this.getContentUrl(content).length > 0) {
       Image(this.getContentUrl(content))
-        .width(28)
-        .height(28)
+        .width(this.postSize * 1.75)
+        .height(this.postSize * 1.75)
         .objectFit(ImageFit.Contain)
     } else if (content.kind === 'image' && this.getContentUrl(content).length > 0) {
       if (this.shouldLoadPostImage(content)) {
@@ -1697,7 +1701,7 @@ export struct ThreadDetailPage {
         }
         if (this.hasQuoteHeader(content)) {
           Text(content.value)
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.text_detail'))
             .lineHeight(this.getPostLineHeight(23))
             .maxLines(3)
@@ -1708,7 +1712,7 @@ export struct ThreadDetailPage {
           // NG renders unattributed quote blocks as complete body text, not
           // reply previews. Authors use them to lay out their own post.
           Text(content.value)
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.text_body'))
             .lineHeight(this.getPostLineHeight(23))
             .textSelectable(TextSelectableMode.SELECTABLE_UNFOCUSABLE)
@@ -1721,7 +1725,7 @@ export struct ThreadDetailPage {
       .borderRadius(6)
     } else if (content.kind === 'link' && content.isSmallText === true) {
       Text(content.value)
-        .fontSize(12)
+        .fontSize(Math.round(this.postSize * 0.75))
         .fontColor($r('app.color.brand'))
         .decoration({ type: TextDecorationType.Underline })
         .lineHeight(this.getPostLineHeight(18))
@@ -1736,13 +1740,13 @@ export struct ThreadDetailPage {
         }
         Column({ space: 2 }) {
           Text(this.getContentLabel(content))
-            .fontSize(15)
+            .fontSize(this.postSize - 1).fontWeight(this.postWeight)
             .fontColor($r('app.color.brand'))
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           if (this.shouldShowContentUrl(content)) {
             Text(this.getContentUrl(content))
-              .fontSize(12)
+              .fontSize(Math.round(this.postSize * 0.75))
               .fontColor($r('app.color.text_secondary'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1762,11 +1766,12 @@ export struct ThreadDetailPage {
     } else {
       Text() {
         Span(content.value)
-          .fontSize(content.isSmallText === true ? 12 : 16)
+          .fontSize(content.isSmallText === true ? Math.round(this.postSize * 0.75) : this.postSize)
+          .fontWeight(content.isSmallText === true ? 400 : this.postWeight)
           .fontColor($r('app.color.text_body'))
         if (smallSuffix !== undefined) {
           Span('  ' + smallSuffix.value)
-            .fontSize(12)
+            .fontSize(Math.round(this.postSize * 0.75))
             .fontColor(smallSuffix.kind === 'link' ? $r('app.color.brand') : $r('app.color.text_body'))
             .decoration({ type: smallSuffix.kind === 'link' ? TextDecorationType.Underline : TextDecorationType.None })
             .onClick(() => {
@@ -1798,7 +1803,7 @@ export struct ThreadDetailPage {
   }
 
   private getPostLineHeight(baseLineHeight: number): number {
-    return Math.round(baseLineHeight * this.postLineSpacing);
+    return Math.round(baseLineHeight * this.postSize / 16 * this.postLineSpacing);
   }
 
   @Builder

@@ -20,6 +20,8 @@ export interface FourD4yUserSettings extends FourD4yPostTailSettings {
   themeMode: FourD4yThemeMode;
   fontScale: number;
   /** Multiplier applied only to readable post-body and quote line heights. */
+  postSize: number;
+  postWeight: number;
   postLineSpacing: number;
   imageLoadPolicy: FourD4yImageLoadPolicy;
   quickForumIds: string[];
@@ -41,6 +43,8 @@ export function createDefaultFourD4yUserSettings(): FourD4yUserSettings {
   return {
     themeMode: FourD4yThemeMode.FollowSystem,
     fontScale: 1,
+    postSize: 16,
+    postWeight: 400,
     postLineSpacing: 1,
     imageLoadPolicy: FourD4yImageLoadPolicy.Automatic,
     quickForumIds: [...FOUR_D4Y_QUICK_FORUM_IDS],
@@ -65,6 +69,8 @@ export function parseFourD4yUserSettings(rawValue: string): FourD4yUserSettings 
     return {
       themeMode: normalizeFourD4yThemeMode(value['themeMode']),
       fontScale: normalizeFourD4yFontScale(value['fontScale']),
+      postSize: normalizePostSize(value['postSize']),
+      postWeight: normalizePostWeight(value['postWeight']),
       postLineSpacing: normalizeFourD4yPostLineSpacing(value['postLineSpacing']),
       imageLoadPolicy: normalizeFourD4yImageLoadPolicy(value['imageLoadPolicy']),
       quickForumIds: normalizeFourD4yQuickForumIds(value['quickForumIds']),
@@ -89,6 +95,8 @@ export function normalizeFourD4yUserSettings(settings: FourD4yUserSettings): Fou
   return {
     themeMode: normalizeFourD4yThemeMode(settings.themeMode),
     fontScale: normalizeFourD4yFontScale(settings.fontScale),
+    postSize: normalizePostSize(settings.postSize),
+    postWeight: normalizePostWeight(settings.postWeight),
     postLineSpacing: normalizeFourD4yPostLineSpacing(settings.postLineSpacing),
     imageLoadPolicy: normalizeFourD4yImageLoadPolicy(settings.imageLoadPolicy),
     quickForumIds: normalizeFourD4yQuickForumIds(settings.quickForumIds),
@@ -108,6 +116,8 @@ export function mergeFourD4yUserSettingsChanges(current: FourD4yUserSettings,
     splitPaneRatio: next.splitPaneRatio !== before.splitPaneRatio ? next.splitPaneRatio : current.splitPaneRatio,
     themeMode: next.themeMode !== before.themeMode ? next.themeMode : current.themeMode,
     fontScale: next.fontScale !== before.fontScale ? next.fontScale : current.fontScale,
+    postSize: next.postSize !== before.postSize ? next.postSize : current.postSize,
+    postWeight: next.postWeight !== before.postWeight ? next.postWeight : current.postWeight,
     postLineSpacing: next.postLineSpacing !== before.postLineSpacing ? next.postLineSpacing : current.postLineSpacing,
     imageLoadPolicy: next.imageLoadPolicy !== before.imageLoadPolicy ? next.imageLoadPolicy : current.imageLoadPolicy,
     quickForumIds: JSON.stringify(next.quickForumIds) !== JSON.stringify(before.quickForumIds) ?
@@ -212,4 +222,12 @@ function normalizeFourD4yPostTimeSortForumIds(value: Object): string[] {
     }
   });
   return result;
+}
+
+function normalizePostSize(value: Object): number {
+  return typeof value === 'number' && [14, 16, 18, 20].includes(value) ? value : 16;
+}
+
+function normalizePostWeight(value: Object): number {
+  return typeof value === 'number' && [400, 500, 700].includes(value) ? value : 400;
 }
