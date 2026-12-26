@@ -1727,7 +1727,7 @@ export struct ThreadDetailPage {
       Text(content.value)
         .fontSize(Math.round(this.postSize * 0.7))
         .fontWeight(FontWeight.Normal)
-        .fontColor($r('app.color.text_secondary'))
+        .fontColor($r('app.color.text_chip'))
         .decoration({ type: TextDecorationType.Underline })
         .lineHeight(this.getPostLineHeight(18))
         .width('100%')
@@ -1774,7 +1774,7 @@ export struct ThreadDetailPage {
           Span('  ' + smallSuffix.value)
             .fontSize(Math.round(this.postSize * 0.7))
             .fontWeight(FontWeight.Normal)
-            .fontColor($r('app.color.text_secondary'))
+            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.text_chip') : $r('app.color.text_secondary'))
             .decoration({ type: smallSuffix.kind === 'link' ? TextDecorationType.Underline : TextDecorationType.None })
             .onClick(() => {
               if (smallSuffix !== undefined && smallSuffix.kind === 'link') this.openContent(smallSuffix);
