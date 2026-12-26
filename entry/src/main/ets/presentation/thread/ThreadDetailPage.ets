@@ -1725,8 +1725,9 @@ export struct ThreadDetailPage {
       .borderRadius(6)
     } else if (content.kind === 'link' && content.isSmallText === true) {
       Text(content.value)
-        .fontSize(Math.round(this.postSize * 0.75))
-        .fontColor($r('app.color.brand'))
+        .fontSize(Math.round(this.postSize * 0.7))
+        .fontWeight(FontWeight.Normal)
+        .fontColor($r('app.color.text_secondary'))
         .decoration({ type: TextDecorationType.Underline })
         .lineHeight(this.getPostLineHeight(18))
         .width('100%')
@@ -1771,8 +1772,9 @@ export struct ThreadDetailPage {
           .fontColor(content.isSmallText === true ? $r('app.color.text_secondary') : $r('app.color.text_body'))
         if (smallSuffix !== undefined) {
           Span('  ' + smallSuffix.value)
-            .fontSize(Math.round(this.postSize * 0.75))
-            .fontColor(smallSuffix.kind === 'link' ? $r('app.color.brand') : $r('app.color.text_secondary'))
+            .fontSize(Math.round(this.postSize * 0.7))
+            .fontWeight(FontWeight.Normal)
+            .fontColor($r('app.color.text_secondary'))
             .decoration({ type: smallSuffix.kind === 'link' ? TextDecorationType.Underline : TextDecorationType.None })
             .onClick(() => {
               if (smallSuffix !== undefined && smallSuffix.kind === 'link') this.openContent(smallSuffix);
@@ -5351,6 +5353,7 @@ export struct ThreadDetailPage {
       '  };',
       '  const extractContent = (body, postContainer) => {',
       '    const values = [];',
+      '    const compactLinks = new Set();',
       '    const push = (kind, value, url, previewUrl, quoteData, smallText) => {',
       '      // NG appends adjacent text fragments; a DOM-node boundary is not',
       '      // a line break. Trim only after the complete text run is read, so',
@@ -5431,6 +5434,12 @@ export struct ThreadDetailPage {
       '          const kind = isAttachment ? "attachment" : (isVideoUrl(url) ? "video" : "link");',
       '          const label = isAttachment ? (node.getAttribute("title") || toText(node) || url) : (toText(node) || url);',
       '          const smallFont = node.querySelector("font[size=\\"1\\"], small");',
+      "          // Dis wraps the anchor in a compact FONT. The nested color FONT may have a different computed size.",
+      "          const outer = node.parentElement;",
+      "          if (outer && outer.tagName === \"FONT\" && toText(outer) === label &&",
+      "              /(?:^|;)\\s*font-size\\s*:\\s*(?:[89]|1[01])px\\s*(?:;|$)/i.test(outer.getAttribute(\"style\") || \"\")) {",
+      "            compactLinks.add(url);",
+      "          }",
       '          const isSmallLink = smallText || (smallFont && toText(smallFont) === toText(node));',
       '          push(kind, label, url, "", null, isSmallLink === true || !!isSmallLink);',
       '        }',
@@ -5462,8 +5471,14 @@ export struct ThreadDetailPage {
       '    values.forEach((item) => { if (item.kind === "text") item.value = item.value.trim(); });',
       "    const visible = values.filter((item) => item.kind !== \"text\" || item.value.length > 0);",
       "    const tail = visible[visible.length - 1];",
-      "    if (visible.length > 1 && tail.kind === \"link\" && tail.value === \"Dis iOS\" &&",
-      "        tail.url === \"https://www.4d4y.com/forum/viewthread.php?tid=3470745\") tail.isSmallText = true;",
+      "    if (visible.length > 1 && tail.kind === \"link\" && /^Dis\\s+iOS$/i.test(tail.value)) {",
+      "      const target = new URL(tail.url);",
+      "      const ids = target.searchParams.getAll(\"tid\");",
+      "      if (target.origin === \"https://www.4d4y.com\" && target.pathname === \"/forum/viewthread.php\" &&",
+      "          ids.length === 1 && (ids[0] === \"3470745\" || (/^\\d+$/.test(ids[0]) && compactLinks.has(tail.url)))) {",
+      "        tail.isSmallText = true;",
+      "      }",
+      "    }",
       "    return visible;",
       '  };',
       '  const params = new URLSearchParams(location.search);',

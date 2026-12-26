@@ -30,6 +30,7 @@ class Element {
     this.id = attributes.id || '';
     this.classList = { contains: value => (attributes.class || '').split(' ').includes(value) };
   }
+  get parentElement() { return this.parent; }
   get textContent() { return this.childNodes.map(n => n.nodeValue || n.textContent || '').join(''); }
   getAttribute(name) { return this.attributes[name] || null; }
   cloneNode() {
@@ -307,3 +308,18 @@ for (const tag of ['code', 'pre']) {
   const mixed = extract(quote(quote(snippet()), element('br'), text('普通 &#128512; 👩🏽‍💻 🇨🇳 1️⃣')))[0].value;
   assert.ok(mixed.includes(literal) && mixed.endsWith('普通 😀 👩🏽‍💻 🇨🇳 1️⃣'), mixed);
 }
+
+const wrappedDis = (href, label = 'DIS iOS', style = 'font-size: 9px;') =>
+  new Element('font', [new Element('a', [new Element('font', [text(label)], { color: '#999999' })], { href })], { style });
+for (const href of ['viewthread.php?page=1&tid=3470745#last', 'viewthread.php?tid=321']) {
+  const actual = extract(text('正文'), wrappedDis(href))[1];
+  assert.equal(actual.isSmallText, true);
+  assert.equal(actual.value, 'DIS iOS');
+  assert.equal(actual.url, 'https://www.4d4y.com/forum/' + href);
+}
+for (const candidate of [wrappedDis('https://example.org/forum/viewthread.php?tid=3470745'),
+  wrappedDis('viewthread.php?tid=321','Dis iOS','font-size: 18px'),
+  wrappedDis('viewthread.php?tid=321','讨论 Dis iOS'), wrappedDis('viewthread.php?tid=321&tid=321')]) {
+  assert.equal(extract(text('正文'), candidate)[1].isSmallText, undefined);
+}
+assert.equal(extract(text('正文'), wrappedDis(disUrl), text('后文'))[1].isSmallText, undefined);
